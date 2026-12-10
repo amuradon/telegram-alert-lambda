@@ -1,0 +1,135 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >
+  Polymarket Bot Telegram Alert Lambda Function in eu-west-1 (Dublin) - deploys the Java 25
+  managed-runtime Zip function from Amazon S3 and attaches a CloudWatch Logs Subscription Filter to
+  the unified Polymarket Bot Log Group.
+
+Metadata:
+  AWSToolsMetrics:
+    AWSAgentToolkit: aws-cloudformation@3
+
+Parameters:
+  AlertBaseStackName:
+    Type: String
+    Default: polymarket-bot-alert-base
+    Description: Name of the Telegram Alert Base Infrastructure stack exporting TelegramAlertArtifactsBucketName and TelegramAlertRoleArn.
+
+  BotBaseStackName:
+    Type: String
+    Default: polymarket-bot-base
+    Description: Name of the Polymarket Bot Base Infrastructure stack exporting LogGroupName and LogGroupArn.
+
+  CodeS3Key:
+    Type: String
+    Default: telegram-alert/telegram-alert-latest.zip
+    MinLength: 1
+    MaxLength: 1024
+    Description: S3 object key of the Java 25 Lambda .zip deployment package in the artifacts bucket.
+
+  CodeS3ObjectVersion:
+    Type: String
+    Default: ''
+    Description: Optional S3 object version ID for pinning a specific deployment package version.
+
+  Architecture:
+    Type: String
+    Default: arm64
+    AllowedValues: [arm64, x86_64]
+    Description: Instruction set architecture for the Java 25 Lambda function (arm64 for Graviton price-performance, or x86_64).
+
+  TelegramSecretId:
+    Type: String
+    Default: polymarket-sniper/telegram-credentials
+    Description: AWS Secrets Manager secret ID storing Telegram Bot credentials.
+
+  LogRetentionDays:
+    Type: Number
+    Default: 7
+    AllowedValues: [1, 3, 5, 7, 14, 30, 60, 90, 120, 150, 180, 365]
+    Description: Retention period in days for the Telegram Alert Lambda CloudWatch Logs log group.
+
+Conditions:
+  HasCodeS3ObjectVersion: !Not [!Equals [!Ref CodeS3ObjectVersion, '']]
+
+Resources:
+  TelegramAlertLogGroup:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Explicit CloudWatch Logs log group for the Telegram Alert Lambda function so execution logs expire after 7 days instead of accumulating indefinitely.
+        must: Enforce a 7-day default retention period and retain across stack updates.
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${AWS::StackName}-function"
+      RetentionInDays: !Ref LogRetentionDays
+
+  TelegramAlertFunction:
+    Type: AWS::Lambda::Function
+    DependsOn: TelegramAlertLogGroup
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Decodes CloudWatch Logs error/warning/fatal/exception events & dispatches Telegram alerts; uses java25 managed runtime + S3 Zip over container image (no Docker build, AWS-managed OS/JVM patches).
+        must:
+          - Runtime=java25, PackageType=Zip, Handler=cz.polymarket.bot.alert.TelegramAlertLambdaHandler::handleRequest
+          - TELEGRAM_SECRET_ID env var configured
+        mutable: change-with-constraints
+    Properties:
+      FunctionName: !Sub "${AWS::StackName}-function"
+      PackageType: Zip
+      Runtime: java25
+      Handler: cz.polymarket.bot.alert.TelegramAlertLambdaHandler::handleRequest
+      Architectures:
+        - !Ref Architecture
+      Code:
+        S3Bucket:
+          Fn::ImportValue: !Sub "${AlertBaseStackName}-TelegramAlertArtifactsBucketName"
+        S3Key: !Ref CodeS3Key
+        S3ObjectVersion: !If [HasCodeS3ObjectVersion, !Ref CodeS3ObjectVersion, !Ref "AWS::NoValue"]
+      Timeout: 30
+      MemorySize: 512
+      Role:
+        Fn::ImportValue: !Sub "${AlertBaseStackName}-TelegramAlertRoleArn"
+      LoggingConfig:
+        LogGroup: !Ref TelegramAlertLogGroup
+      Environment:
+        Variables:
+          TELEGRAM_SECRET_ID: !Ref TelegramSecretId
+
+  TelegramAlertPermission:
+    Type: AWS::Lambda::Permission
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Authorizes CloudWatch Logs service to invoke the Telegram alert Lambda function upon pattern match in Polymarket Bot logs.
+        must: Restrict invocation strictly to the unified Polymarket Bot LogGroup and owning AWS account.
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !GetAtt TelegramAlertFunction.Arn
+      Principal: !Sub "logs.${AWS::Region}.amazonaws.com"
+      SourceAccount: !Ref AWS::AccountId
+      SourceArn:
+        Fn::ImportValue: !Sub "${BotBaseStackName}-LogGroupArn"
+
+  TelegramAlertSubscriptionFilter:
+    Type: AWS::Logs::SubscriptionFilter
+    DependsOn: TelegramAlertPermission
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Filters Polymarket Bot logs strictly for [FATAL], [ERROR], and *Exception occurrences ([WARN] intentionally excluded at subscription level; kept in Lambda code for future reactivation).
+    Properties:
+      LogGroupName:
+        Fn::ImportValue: !Sub "${BotBaseStackName}-LogGroupName"
+      FilterPattern: '%\[FATAL\]|\[ERROR\]|\w*Exception\W|\w*Exception$%'
+      DestinationArn: !GetAtt TelegramAlertFunction.Arn
+
+Outputs:
+  TelegramAlertFunctionArn:
+    Description: AWS Lambda Function ARN dispatching Telegram alerts for Polymarket Bot fatals, errors, and exceptions
+    Value: !GetAtt TelegramAlertFunction.Arn
+    Export:
+      Name: !Sub "${AWS::StackName}-TelegramAlertFunctionArn"
+  TelegramAlertFunctionName:
+    Description: AWS Lambda Function Name
+    Value: !Ref TelegramAlertFunction
+    Export:
+      Name: !Sub "${AWS::StackName}-TelegramAlertFunctionName"

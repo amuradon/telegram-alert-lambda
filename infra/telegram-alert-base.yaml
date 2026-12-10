@@ -1,0 +1,120 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >
+  Polymarket Bot Telegram Alert Base Infrastructure in eu-west-1 (Dublin) - provisions an encrypted,
+  versioned S3 artifacts bucket for Java 25 Lambda .zip packages and a least-privilege IAM execution
+  role with Secrets Manager access.
+
+Metadata:
+  AWSToolsMetrics:
+    AWSAgentToolkit: aws-cloudformation@3
+
+Parameters:
+  TelegramSecretId:
+    Type: String
+    Default: polymarket-sniper/telegram-credentials
+    Description: AWS Secrets Manager secret ID storing Telegram Bot authentication credentials (bot_token and chat_id).
+
+Resources:
+  TelegramAlertArtifactsBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Stores versioned Java 25 Lambda .zip deployment packages for Telegram Alert fn; replaces ECR/Docker.
+        must:
+          - Keep public access blocked, encryption enabled, ACLs disabled & versioning on
+          - Retain bucket across stack updates/deletes; retain latest 5 noncurrent versions
+        mutable: change-with-constraints
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      VersioningConfiguration:
+        Status: Enabled
+      LifecycleConfiguration:
+        Rules:
+          - Id: ExpireOldArtifactVersions
+            Status: Enabled
+            NoncurrentVersionExpiration:
+              NoncurrentDays: 30
+              NewerNoncurrentVersions: 5
+          - Id: AbortIncompleteMultipartUploads
+            Status: Enabled
+            AbortIncompleteMultipartUpload:
+              DaysAfterInitiation: 7
+
+  TelegramAlertArtifactsBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Enforces TLS-only access to the Lambda artifacts S3 bucket.
+        must:
+          - Keep aws:SecureTransport=false Deny statement
+    Properties:
+      Bucket: !Ref TelegramAlertArtifactsBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: '*'
+            Action: 's3:*'
+            Resource:
+              - !GetAtt TelegramAlertArtifactsBucket.Arn
+              - !Sub "${TelegramAlertArtifactsBucket.Arn}/*"
+            Condition:
+              Bool:
+                aws:SecureTransport: 'false'
+
+  TelegramAlertRole:
+    Type: AWS::IAM::Role
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Grants least-privilege execution permissions for the Java 25 Telegram alerting Lambda function and access to Secrets Manager.
+        must: Scope Secrets Manager access strictly to the TelegramSecretId prefix.
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: !Sub "${AWS::StackName}-telegram-secret-access"
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - secretsmanager:GetSecretValue
+                Resource: !Sub "arn:aws:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:${TelegramSecretId}*"
+
+Outputs:
+  TelegramAlertArtifactsBucketName:
+    Description: Amazon S3 bucket name storing Java 25 Telegram Alert Lambda .zip deployment packages
+    Value: !Ref TelegramAlertArtifactsBucket
+    Export:
+      Name: !Sub "${AWS::StackName}-TelegramAlertArtifactsBucketName"
+  TelegramAlertArtifactsBucketArn:
+    Description: Amazon S3 bucket ARN storing Java 25 Telegram Alert Lambda .zip deployment packages
+    Value: !GetAtt TelegramAlertArtifactsBucket.Arn
+    Export:
+      Name: !Sub "${AWS::StackName}-TelegramAlertArtifactsBucketArn"
+  TelegramAlertRoleArn:
+    Description: IAM Role ARN for the Telegram Alert Lambda function
+    Value: !GetAtt TelegramAlertRole.Arn
+    Export:
+      Name: !Sub "${AWS::StackName}-TelegramAlertRoleArn"

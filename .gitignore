@@ -1,0 +1,14 @@
+target/
+.classpath
+.project
+.settings/
+.idea/
+*.iml
+.env
+.env.*
+logs/
+release.properties
+pom.xml.releaseBackup
+pom.xml.tag
+pom.xml.next
+pom.xml.branch
