@@ -5,6 +5,7 @@
 #   ./deploy-telegram-alert.sh [-v <version>] [-r <region>] [-s <stack-name>] [-b <bucket>] [-p <prefix>] [--skip-release] [--skip-build]
 # Example:
 #   ./deploy-telegram-alert.sh -v 1.0.7
+#   ./deploy-telegram-alert.sh -r eu-west-1 -v 1.0.7
 # ==============================================================================
 set -euo pipefail
 
@@ -13,7 +14,7 @@ ALERT_MODULE_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 if [ ! -f "${ALERT_MODULE_DIR}/pom.xml" ]; then
     ALERT_MODULE_DIR="${SCRIPT_DIR}"
 fi
-REGION="eu-west-1"
+REGION="eu-west-2"
 BASE_STACK_NAME="polymarket-bot-alert-base"
 FUNCTION_NAME="polymarket-bot-alert-lambda-function"
 BUCKET_NAME=""
@@ -28,7 +29,7 @@ Usage: $(basename "$0") [OPTIONS]
 
 Options:
   -v, --version <semver>      Optional SemVer version for Maven release (format: x.y.z)
-  -r, --region <region>       AWS Region (default: eu-west-1)
+  -r, --region <region>       AWS Region (default: eu-west-2; e.g. eu-west-1)
   -s, --stack <stack-name>    Telegram Alert Base Stack Name (default: polymarket-bot-alert-base)
   -b, --bucket-name <bucket>  Amazon S3 artifacts bucket name override
   -p, --s3-prefix <prefix>    S3 key prefix for uploaded .zip packages (default: telegram-alert)

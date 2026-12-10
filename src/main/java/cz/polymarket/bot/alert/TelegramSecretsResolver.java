@@ -17,7 +17,7 @@ public class TelegramSecretsResolver {
 
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
     private static final String DEFAULT_SECRET_ID = "polymarket-sniper/telegram-credentials";
-    private static final String DEFAULT_REGION = "eu-west-1";
+    private static final String DEFAULT_REGION = "eu-west-2";
 
     /**
      * Strategy interface for retrieving raw secret strings from Secrets Manager or synthetic test fixtures.
@@ -42,7 +42,7 @@ public class TelegramSecretsResolver {
      * Constructs a resolver using default AWS Secrets Manager client and environment variables:
      * <ul>
      *   <li>{@code TELEGRAM_SECRET_ID}: secret identifier (default {@code polymarket-sniper/telegram-credentials})</li>
-     *   <li>{@code AWS_REGION}: AWS region (default {@code eu-west-1})</li>
+     *   <li>{@code AWS_REGION}: AWS region (default {@code eu-west-2})</li>
      * </ul>
      */
     public TelegramSecretsResolver() {

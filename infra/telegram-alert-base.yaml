@@ -1,8 +1,8 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Description: >
-  Polymarket Bot Telegram Alert Base Infrastructure in eu-west-1 (Dublin) - provisions an encrypted,
-  versioned S3 artifacts bucket for Java 25 Lambda .zip packages and a least-privilege IAM execution
-  role with Secrets Manager access.
+  Polymarket Bot Telegram Alert Base Infrastructure (default eu-west-2 London, also supports eu-west-1 Dublin) -
+  provisions an encrypted, versioned S3 artifacts bucket for Java 25 Lambda .zip packages and a least-privilege
+  IAM execution role with Secrets Manager access.
 
 Metadata:
   AWSToolsMetrics:

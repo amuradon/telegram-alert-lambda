@@ -1,8 +1,8 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Description: >
-  Polymarket Bot Telegram Alert Lambda Function in eu-west-1 (Dublin) - deploys the Java 25
-  managed-runtime Zip function from Amazon S3 and attaches a CloudWatch Logs Subscription Filter to
-  the unified Polymarket Bot Log Group.
+  Polymarket Bot Telegram Alert Lambda Function (default eu-west-2 London, also supports eu-west-1 Dublin) -
+  deploys the Java 25 managed-runtime Zip function from Amazon S3 and attaches a CloudWatch Logs Subscription
+  Filter to the unified Polymarket Bot Log Group.
 
 Metadata:
   AWSToolsMetrics:

@@ -15,7 +15,7 @@
     Optional SemVer version for Maven release (format: x.y.z). If omitted, patch version is incremented automatically.
 
 .PARAMETER Region
-    Target AWS Region (default: eu-west-1).
+    Target AWS Region (default: eu-west-2; e.g. eu-west-1).
 
 .PARAMETER BaseStackName
     Name of the Telegram Alert Base Infrastructure stack (default: polymarket-bot-alert-base).
@@ -44,6 +44,9 @@
 
     # Build and deploy current snapshot without Maven release:
     .\infra\deploy-telegram-alert.ps1 -SkipRelease
+
+    # Deploy to eu-west-1 (Dublin) instead of default eu-west-2 (London):
+    .\infra\deploy-telegram-alert.ps1 -Region "eu-west-1"
 #>
 
 [CmdletBinding()]
@@ -52,7 +55,7 @@ param(
     [string]$Version = "",
 
     [Parameter(Mandatory = $false)]
-    [string]$Region = "eu-west-1",
+    [string]$Region = "eu-west-2",
 
     [Parameter(Mandatory = $false)]
     [string]$BaseStackName = "polymarket-bot-alert-base",
