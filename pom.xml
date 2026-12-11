@@ -10,8 +10,8 @@
     <description>Pure Java 25 AWS Lambda function for CloudWatch Logs monitoring and Telegram alerting</description>
 
     <scm>
-        <connection>scm:git:https://github.com/amuradon/telegram-alert-lambda.git</connection>
-        <developerConnection>scm:git:https://github.com/amuradon/telegram-alert-lambda.git</developerConnection>
+        <connection>scm:git:ssh://git@github.com/amuradon/telegram-alert-lambda.git</connection>
+        <developerConnection>scm:git:ssh://git@github.com/amuradon/telegram-alert-lambda.git</developerConnection>
         <tag>HEAD</tag>
     </scm>
 
