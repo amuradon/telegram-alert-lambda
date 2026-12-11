@@ -89,6 +89,8 @@ Write-Host " Polymarket Bot: Release & Upload Java 25 Lambda (.zip/S3)" -Foregro
 Write-Host " Region: $Region | Base Stack: $BaseStackName" -ForegroundColor Cyan
 Write-Host "==========================================================" -ForegroundColor Cyan
 
+$MvnCmd = if (Test-Path (Join-Path $AlertModuleDir "mvnw.cmd")) { Join-Path $AlertModuleDir "mvnw.cmd" } else { "mvn" }
+
 # 1. Determine SemVer & Execute Maven Release
 $ReleaseVersion = ""
 if (-not $SkipRelease) {
@@ -109,7 +111,7 @@ if (-not $SkipRelease) {
             Write-Host "      Release version:     $ReleaseVersion" -ForegroundColor Green
             Write-Host "      Development version: $devVersion" -ForegroundColor Green
 
-            & mvn -B release:clean release:prepare `
+            & $MvnCmd -B release:clean release:prepare `
                 "-DreleaseVersion=$ReleaseVersion" `
                 "-DdevelopmentVersion=$devVersion" `
                 "-Dtag=telegram-alert-$ReleaseVersion"
@@ -119,7 +121,7 @@ if (-not $SkipRelease) {
             $ReleaseVersion = $rawVer -replace '-SNAPSHOT', ''
             Write-Host "      Auto-incrementing from current POM version: $rawVer (Release: $ReleaseVersion)" -ForegroundColor Green
 
-            & mvn -B release:clean release:prepare
+            & $MvnCmd -B release:clean release:prepare
         }
 
         if ($LASTEXITCODE -ne 0) {
@@ -144,7 +146,7 @@ if (-not $SkipBuild) {
     Write-Host "[2/4] Packaging Java 25 Lambda .zip artifact via Maven..." -ForegroundColor Yellow
     Push-Location $AlertModuleDir
     try {
-        & mvn clean package -DskipTests
+        & $MvnCmd clean package -DskipTests
         if ($LASTEXITCODE -ne 0) {
             throw "Maven package failed with exit code $LASTEXITCODE"
         }

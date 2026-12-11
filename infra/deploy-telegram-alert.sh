@@ -90,6 +90,12 @@ echo " Polymarket Bot: Release & Upload Java 25 Lambda (.zip/S3)"
 echo " Region: ${REGION} | Base Stack: ${BASE_STACK_NAME}"
 echo "=========================================================="
 
+if [ -x "${ALERT_MODULE_DIR}/mvnw" ]; then
+    MVN_CMD="${ALERT_MODULE_DIR}/mvnw"
+else
+    MVN_CMD="mvn"
+fi
+
 # 1. Determine SemVer & Execute Maven Release
 RELEASE_VERSION=""
 if [ "$SKIP_RELEASE" = false ]; then
@@ -110,7 +116,7 @@ if [ "$SKIP_RELEASE" = false ]; then
         echo "      Release version:     ${RELEASE_VERSION}"
         echo "      Development version: ${DEV_VERSION}"
 
-        mvn -B release:clean release:prepare \
+        "$MVN_CMD" -B release:clean release:prepare \
             "-DreleaseVersion=${RELEASE_VERSION}" \
             "-DdevelopmentVersion=${DEV_VERSION}" \
             "-Dtag=telegram-alert-${RELEASE_VERSION}"
@@ -119,7 +125,7 @@ if [ "$SKIP_RELEASE" = false ]; then
         RELEASE_VERSION="${RAW_VER%-SNAPSHOT}"
         echo "      Auto-incrementing from current POM version: ${RAW_VER} (Release: ${RELEASE_VERSION})"
 
-        mvn -B release:clean release:prepare
+        "$MVN_CMD" -B release:clean release:prepare
     fi
     popd > /dev/null
 else
@@ -137,7 +143,7 @@ fi
 if [ "$SKIP_BUILD" = false ]; then
     echo "[2/4] Packaging Java 25 Lambda .zip artifact via Maven..."
     pushd "$ALERT_MODULE_DIR" > /dev/null
-    mvn clean package -DskipTests
+    "$MVN_CMD" clean package -DskipTests
     popd > /dev/null
 else
     echo "[2/4] Skipping Maven package as requested..."

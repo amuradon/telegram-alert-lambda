@@ -14,7 +14,7 @@ Deploys the pure Java 25 (`java25`) Telegram Alert AWS Lambda and its CloudForma
 
 Verify before deploying to `eu-west-2`:
 
-1. **Tools & AWS Auth**: AWS CLI v2 (`aws sts get-caller-identity`), Maven (`mvn`), and Java 25 (`java -version`) are available.
+1. **Tools & AWS Auth**: AWS CLI v2 (`aws sts get-caller-identity`) and Java 25 (`java -version`) are available (build uses the repository Maven Wrapper `./mvnw` / `.\mvnw.cmd`).
 2. **Telegram Secret**: Secret `polymarket-sniper/telegram-credentials` exists in `eu-west-2`.
    - Check existence only (NEVER fetch or print `SecretString` / raw credentials):
      ```bash
@@ -53,7 +53,7 @@ aws cloudformation deploy \
 Run unit tests first, then run the deployment script (defaults to `eu-west-2`):
 
 ```bash
-mvn test
+./mvnw test
 ```
 
 - **Snapshot / no-tag deploy** (skips `mvn release:prepare` git commit/tag):

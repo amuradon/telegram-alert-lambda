@@ -4,8 +4,8 @@ Telegram alert AWS Lambda funkce — pure Java 25 AWS Lambda managed runtime (`j
 
 ## Build & Test
 
-- Run unit tests: `mvn test`
-- Package Lambda `.zip` deployment artifact (`target/telegram-alert-<version>.zip`): `mvn clean package`
+- Run unit tests: `./mvnw test` (Windows: `.\mvnw.cmd test`)
+- Package Lambda `.zip` deployment artifact (`target/telegram-alert-<version>.zip`): `./mvnw clean package` (Windows: `.\mvnw.cmd clean package`)
 
 ## AWS Infrastructure & Deployment (default `eu-west-2`, optional `eu-west-1`)
 
